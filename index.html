@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mayor o Menor 🍃</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --mint:    #b5ead7;
+    --sky:     #c7e9f1;
+    --rose:    #ffb7c5;
+    --lemon:   #ffeaa7;
+    --lavender:#d4b8e0;
+    --peach:   #ffd6a5;
+    --cream:   #fffef0;
+    --brown:   #7a5c44;
+    --text:    #5a3e2b;
+    --card-bg: #fffbf0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--sky);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Polka dot background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle, rgba(255,255,255,0.55) 2px, transparent 2px);
+    background-size: 28px 28px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Floating deco leaves */
+  .leaf {
+    position: fixed;
+    font-size: 1.6rem;
+    opacity: 0.35;
+    pointer-events: none;
+    animation: floatLeaf 8s ease-in-out infinite;
+    z-index: 0;
+  }
+  .leaf:nth-child(1)  { top: 5%;  left: 6%;  animation-delay: 0s;   font-size: 1.8rem; }
+  .leaf:nth-child(2)  { top: 15%; right: 8%; animation-delay: 1.5s; font-size: 1.4rem; }
+  .leaf:nth-child(3)  { bottom: 20%; left: 4%;  animation-delay: 3s; }
+  .leaf:nth-child(4)  { bottom: 10%; right: 5%; animation-delay: 2s; font-size: 2rem; }
+  .leaf:nth-child(5)  { top: 45%;  left: 2%;  animation-delay: 4s; font-size: 1.2rem; }
+  .leaf:nth-child(6)  { top: 60%;  right: 3%; animation-delay: 0.8s; }
+
+  @keyframes floatLeaf {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50%       { transform: translateY(-18px) rotate(8deg); }
+  }
+
+  /* Main card container */
+  .game-wrap {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding: 20px;
+  }
+
+  /* Title */
+  .title {
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--text);
+    text-align: center;
+    letter-spacing: -0.5px;
+    text-shadow: 2px 3px 0 rgba(122,92,68,0.15);
+  }
+  .title span { color: #5daa80; }
+
+  /* Score */
+  .score-row {
+    display: flex;
+    gap: 14px;
+  }
+  .score-pill {
+    background: white;
+    border: 2.5px solid var(--mint);
+    border-radius: 999px;
+    padding: 5px 18px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--text);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+  .score-pill strong { color: #5daa80; }
+
+  /* Card panel */
+  .panel {
+    background: var(--card-bg);
+    border: 3px solid #e8d8c0;
+    border-radius: 28px;
+    padding: 28px 32px;
+    width: min(360px, 90vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    box-shadow: 0 8px 30px rgba(180,140,100,0.13), 0 2px 0 #e8d8c0;
+  }
+
+  /* Cards row */
+  .cards-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .card {
+    width: 100px;
+    height: 140px;
+    border-radius: 18px;
+    border: 3px solid #d9c5a8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.2rem;
+    font-weight: 900;
+    color: var(--text);
+    background: white;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.09);
+    position: relative;
+    transition: transform 0.3s, box-shadow 0.3s;
+    user-select: none;
+  }
+  .card.current { background: linear-gradient(145deg, #fffef5, #fff0d6); }
+  .card.next    {
+    background: linear-gradient(145deg, #f0faf5, #e0f4ea);
+    font-size: 2.8rem;
+  }
+  .card.next.hidden-card {
+    background: repeating-linear-gradient(
+      45deg,
+      #d4ead4 0px, #d4ead4 8px,
+      #c5dfc5 8px, #c5dfc5 16px
+    );
+    color: transparent;
+  }
+  .card.hidden-card::after {
+    content: '🍃';
+    position: absolute;
+    font-size: 2.2rem;
+    color: #5daa80;
+    opacity: 0.7;
+  }
+
+  .card .suit {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-top: 4px;
+    opacity: 0.6;
+  }
+
+  .arrow-label {
+    font-size: 1.6rem;
+    opacity: 0.5;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .btn {
+    flex: 1;
+    max-width: 130px;
+    padding: 13px 10px;
+    border: none;
+    border-radius: 16px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.12);
+    letter-spacing: 0.3px;
+    position: relative;
+    top: 0;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.12); top: 2px; }
+
+  .btn-mayor {
+    background: var(--rose);
+    color: #8b3a52;
+    border: 2.5px solid #f7a0b5;
+  }
+  .btn-mayor:hover { background: #ffcad5; }
+
+  .btn-menor {
+    background: var(--mint);
+    color: #2d7a56;
+    border: 2.5px solid #8dd4b0;
+  }
+  .btn-menor:hover { background: #c8f0de; }
+
+  .btn-reset {
+    background: var(--lemon);
+    color: #7a6200;
+    border: 2.5px solid #f5d45a;
+    padding: 11px 24px;
+    border-radius: 16px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.10);
+    letter-spacing: 0.3px;
+  }
+  .btn-reset:hover { background: #fff0a0; }
+  .btn-reset:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.10); }
+
+  /* Message */
+  .message {
+    min-height: 36px;
+    font-size: 1rem;
+    font-weight: 800;
+    text-align: center;
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 12px;
+    background: transparent;
+    transition: all 0.3s;
+    opacity: 0;
+  }
+  .message.show { opacity: 1; }
+  .message.correct {
+    background: var(--mint);
+    color: #2d7a56;
+  }
+  .message.wrong {
+    background: var(--rose);
+    color: #8b3a52;
+  }
+  .message.gameover {
+    background: var(--lavender);
+    color: #5a3472;
+    font-size: 1.05rem;
+  }
+
+  /* Progress dots */
+  .progress-row {
+    display: flex;
+    gap: 7px;
+  }
+  .dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #e0d0b8;
+    transition: background 0.3s, transform 0.3s;
+  }
+  .dot.won  { background: #5daa80; transform: scale(1.2); }
+  .dot.lost { background: #f47a95; transform: scale(1.2); }
+
+  /* Reveal animation */
+  @keyframes cardFlip {
+    0%   { transform: rotateY(90deg) scale(0.85); opacity: 0; }
+    100% { transform: rotateY(0deg)  scale(1);    opacity: 1; }
+  }
+  .card.reveal { animation: cardFlip 0.4s ease; }
+
+  /* Bounce on guess */
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    40%       { transform: translateY(-10px); }
+    70%       { transform: translateY(-5px); }
+  }
+  .card.bounce { animation: bounce 0.5s ease; }
+
+  /* Nook emoji decor */
+  .nook-row {
+    font-size: 1.3rem;
+    opacity: 0.55;
+    letter-spacing: 4px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating leaves -->
+<div class="leaf">🍃</div>
+<div class="leaf">🌿</div>
+<div class="leaf">🌸</div>
+<div class="leaf">🍂</div>
+<div class="leaf">🌻</div>
+<div class="leaf">🦋</div>
+
+<div class="game-wrap">
+  <div class="title">Mayor o <span>Menor</span> 🃏</div>
+
+  <div class="score-row">
+    <div class="score-pill">✅ Correctas: <strong id="wins">0</strong></div>
+    <div class="score-pill">❌ Errores: <strong id="losses">0</strong></div>
+  </div>
+
+  <div class="panel">
+    <div class="nook-row">🍃 🌿 🍃</div>
+
+    <div class="cards-row">
+      <div class="card current" id="currentCard">
+        <span id="currentNum">?</span>
+        <span class="suit">🌿</span>
+      </div>
+      <div class="arrow-label">➜</div>
+      <div class="card next hidden-card" id="nextCard">
+        <span id="nextNum"></span>
+        <span class="suit"></span>
+      </div>
+    </div>
+
+    <div class="message" id="message">¡Adivina la siguiente carta!</div>
+
+    <div class="btn-row">
+      <button class="btn btn-mayor" id="btnMayor" onclick="guess('mayor')">▲ Mayor</button>
+      <button class="btn btn-menor" id="btnMenor" onclick="guess('menor')">▼ Menor</button>
+    </div>
+
+    <div class="progress-row" id="progressDots"></div>
+
+    <button class="btn-reset" onclick="resetGame()">🔄 Reiniciar</button>
+  </div>
+</div>
+
+<script>
+  const ROUNDS = 7;
+  let currentNum = 0;
+  let nextNum = 0;
+  let wins = 0;
+  let losses = 0;
+  let round = 0;
+  let gameActive = true;
+  let results = [];
+
+  const emojis = ['🌸','🍄','🌿','🍓','🌻','⭐','🍋','🌺','🦋'];
+
+  function rnd() { return Math.floor(Math.random() * 9) + 1; }
+
+  function initGame() {
+    wins = 0; losses = 0; round = 0;
+    results = [];
+    gameActive = true;
+    currentNum = rnd();
+    nextNum = rnd();
+    document.getElementById('wins').textContent = wins;
+    document.getElementById('losses').textContent = losses;
+    updateCurrentCard();
+    hideNextCard();
+    setMessage('¿La siguiente será mayor o menor?', '');
+    renderDots();
+    document.getElementById('btnMayor').disabled = false;
+    document.getElementById('btnMenor').disabled = false;
+  }
+
+  function updateCurrentCard() {
+    const el = document.getElementById('currentCard');
+    document.getElementById('currentNum').textContent = currentNum;
+    el.querySelector('.suit').textContent = emojis[currentNum - 1];
+    el.classList.remove('reveal', 'bounce');
+    void el.offsetWidth;
+    el.classList.add('reveal');
+  }
+
+  function hideNextCard() {
+    const el = document.getElementById('nextCard');
+    el.classList.add('hidden-card');
+    el.querySelector('#nextNum').textContent = '';
+    el.querySelector('.suit').textContent = '';
+  }
+
+  function revealNextCard() {
+    const el = document.getElementById('nextCard');
+    el.classList.remove('hidden-card');
+    el.classList.remove('reveal', 'bounce');
+    void el.offsetWidth;
+    el.classList.add('reveal');
+    document.getElementById('nextNum').textContent = nextNum;
+    el.querySelector('.suit').textContent = emojis[nextNum - 1];
+  }
+
+  function setMessage(text, type) {
+    const el = document.getElementById('message');
+    el.textContent = text;
+    el.className = 'message show ' + type;
+  }
+
+  function renderDots() {
+    const row = document.getElementById('progressDots');
+    row.innerHTML = '';
+    for (let i = 0; i < ROUNDS; i++) {
+      const d = document.createElement('div');
+      d.className = 'dot';
+      if (results[i] === true)  d.classList.add('won');
+      if (results[i] === false) d.classList.add('lost');
+      row.appendChild(d);
+    }
+  }
+
+  function guess(choice) {
+    if (!gameActive) return;
+
+    revealNextCard();
+
+    let correct = false;
+    if (choice === 'mayor' && nextNum > currentNum) correct = true;
+    if (choice === 'menor' && nextNum < currentNum) correct = true;
+    // empate = incorrecto
+
+    results.push(correct);
+    round++;
+
+    if (correct) {
+      wins++;
+      document.getElementById('wins').textContent = wins;
+      setMessage('¡Correcto! 🌸 ¡Muy bien!', 'correct');
+      document.getElementById('nextCard').classList.add('bounce');
+    } else {
+      losses++;
+      document.getElementById('losses').textContent = losses;
+      setMessage('¡Ooops! Era ' + nextNum + ' 🍂', 'wrong');
+    }
+
+    renderDots();
+
+    if (round >= ROUNDS) {
+      setTimeout(endGame, 900);
+    } else {
+      setTimeout(() => {
+        currentNum = nextNum;
+        nextNum = rnd();
+        updateCurrentCard();
+        hideNextCard();
+        setMessage('¿Mayor o menor? 🌿', '');
+      }, 1100);
+    }
+  }
+
+  function endGame() {
+    gameActive = false;
+    const pct = Math.round((wins / ROUNDS) * 100);
+    let msg = '';
+    if (pct >= 85) msg = `¡Perfecta! ${wins}/${ROUNDS} 🌟 ¡Eres Tom Nook!`;
+    else if (pct >= 57) msg = `¡Bien! ${wins}/${ROUNDS} 🍃 ¡Sigue jugando!`;
+    else msg = `${wins}/${ROUNDS} 🍂 ¡Suerte la próxima!`;
+    setMessage(msg, 'gameover');
+    document.getElementById('btnMayor').disabled = true;
+    document.getElementById('btnMenor').disabled = true;
+  }
+
+  function resetGame() {
+    hideNextCard();
+    initGame();
+  }
+
+  // Start
+  initGame();
+</script>
+</body>
+</html>
+
